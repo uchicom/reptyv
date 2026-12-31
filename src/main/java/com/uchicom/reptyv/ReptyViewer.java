@@ -22,8 +22,6 @@ import java.awt.event.KeyListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
-import java.awt.event.MouseWheelEvent;
-import java.awt.event.MouseWheelListener;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -142,8 +140,15 @@ public class ReptyViewer extends ResumeFrame implements FileOpener {
 
           @Override
           public void keyPressed(KeyEvent e) {
-            if (KeyEvent.VK_F5 == e.getKeyCode()) {
+            boolean editorCtrl =
+                e.getComponent() == editorText && e.getModifiersEx() == InputEvent.CTRL_DOWN_MASK;
+            if (KeyEvent.VK_F5 == e.getKeyCode()
+                || (editorCtrl && KeyEvent.VK_R == e.getKeyCode())) {
               waitingCursor(() -> update(editorText.getText(), parameterText.getText()));
+            } else if (editorCtrl && KeyEvent.VK_COMMA == e.getKeyCode()) {
+              zoom(-1);
+            } else if (editorCtrl && KeyEvent.VK_PERIOD == e.getKeyCode()) {
+              zoom(1);
             } else if (KeyEvent.VK_S == e.getKeyCode()
                 && (InputEvent.CTRL_DOWN_MASK & e.getModifiersEx()) == InputEvent.CTRL_DOWN_MASK) {
               waitingCursor(() -> save(new File(templatePathTextField.getText())));
@@ -280,22 +285,9 @@ public class ReptyViewer extends ResumeFrame implements FileOpener {
           }
         });
     imagePanel.addMouseWheelListener(
-        new MouseWheelListener() {
-
-          @Override
-          public void mouseWheelMoved(MouseWheelEvent e) {
-            if ((e.getModifiersEx() & MouseEvent.CTRL_DOWN_MASK) != 0) {
-              // 拡大縮小
-              if (imagePanel.getRatio() > Constants.MIN_RATIO && e.getWheelRotation() < 0
-                  || imagePanel.getRatio() < Constants.MAX_RATIO && e.getWheelRotation() > 0) {
-                // 拡大縮小
-                imagePanel.addRatio(e.getWheelRotation());
-                // 拡大縮小ラベル設定
-                ratioLabel.setText("Ratio:" + imagePanel.getRatioLabel() + "%");
-                imagePanel.repaint();
-                imageScrollPane.doLayout();
-              }
-            }
+        e -> {
+          if (e.isControlDown()) {
+            zoom(-e.getWheelRotation());
           }
         });
     basePanel.add(imageScrollPane, BorderLayout.CENTER);
@@ -439,6 +431,13 @@ public class ReptyViewer extends ResumeFrame implements FileOpener {
     gbc.gridy = 3;
     configPanel.add(draftDisplayCheckBox, gbc);
     return configPanel;
+  }
+
+  private void zoom(int delta) {
+    imagePanel.addRatio(delta);
+    ratioLabel.setText("Ratio:" + imagePanel.getRatioLabel() + "%");
+    imagePanel.repaint();
+    imageScrollPane.doLayout();
   }
 
   void waitingCursor(Runnable runnable) {
