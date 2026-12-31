@@ -33,8 +33,14 @@ public class ImagePanel extends JPanel {
   }
 
   public void addRatio(int d) {
-    this.ratio += d;
-    setScaledImage();
+    if (image == null) {
+      return;
+    }
+    int next = Math.max(Constants.MIN_RATIO, Math.min(Constants.MAX_RATIO, ratio + d));
+    if (next != ratio) {
+      ratio = next;
+      setScaledImage();
+    }
   }
 
   public int getRatio() {
